@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "snD-eRGvxDVgja_OC0d2E"
+uri = "file://artifacts/flywise/assets/images/icon.png"
+type = "image"
+title = "flywise app icon"

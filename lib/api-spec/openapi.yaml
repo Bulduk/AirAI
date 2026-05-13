@@ -3,20 +3,32 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FlyWise AI - Flight discovery and comparison platform
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: flights
+    description: Flight search and comparison
+  - name: deals
+    description: Deal feed operations
+  - name: alerts
+    description: Price alert management
+  - name: airlines
+    description: Airline intelligence
+  - name: ai
+    description: AI analysis and recommendations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +36,248 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /flights/search:
+    post:
+      operationId: searchFlights
+      tags: [flights]
+      summary: Search for flights
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlightSearchInput"
+      responses:
+        "200":
+          description: Flight search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightSearchResult"
+
+  /flights/compare:
+    post:
+      operationId: compareFlights
+      tags: [flights]
+      summary: Compare multiple flight options
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlightCompareInput"
+      responses:
+        "200":
+          description: Flight comparison with AI scores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightCompareResult"
+
+  /deals:
+    get:
+      operationId: getDeals
+      tags: [deals]
+      summary: Get deals feed (TikTok-style)
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: origin
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: type
+          in: query
+          schema:
+            type: ["string", "null"]
+            enum: [cheapest, trending, error_fare, null]
+      responses:
+        "200":
+          description: Paginated deals feed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DealsFeedResult"
+
+  /alerts:
+    get:
+      operationId: getAlerts
+      tags: [alerts]
+      summary: Get user's flight alerts
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FlightAlert"
+    post:
+      operationId: createAlert
+      tags: [alerts]
+      summary: Create a flight price alert
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FlightAlertInput"
+      responses:
+        "201":
+          description: Alert created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FlightAlert"
+
+  /alerts/{id}:
+    delete:
+      operationId: deleteAlert
+      tags: [alerts]
+      summary: Delete a flight alert
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Alert deleted
+        "404":
+          description: Alert not found
+
+  /airlines/{code}:
+    get:
+      operationId: getAirline
+      tags: [airlines]
+      summary: Get airline details and AI intelligence
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Airline details with AI scores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AirlineDetail"
+        "404":
+          description: Airline not found
+
+  /airlines:
+    get:
+      operationId: listAirlines
+      tags: [airlines]
+      summary: List popular airlines with scores
+      responses:
+        "200":
+          description: List of airlines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AirlineSummary"
+
+  /ai/analysis:
+    post:
+      operationId: analyzeFlights
+      tags: [ai]
+      summary: Get AI analysis for a set of flights
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiAnalysisInput"
+      responses:
+        "200":
+          description: AI analysis results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAnalysisResult"
+
+  /ai/recommendation:
+    post:
+      operationId: getRecommendation
+      tags: [ai]
+      summary: Get AI recommendation for best flight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiRecommendationInput"
+      responses:
+        "200":
+          description: AI recommendation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiRecommendation"
+
+  /flights/recent:
+    get:
+      operationId: getRecentSearches
+      tags: [flights]
+      summary: Get user's recent flight searches
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Recent searches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecentSearch"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +287,406 @@ components:
       required:
         - status
 
+    User:
+      type: object
+      required: [id, clerkId, email, createdAt]
+      properties:
+        id:
+          type: integer
+        clerkId:
+          type: string
+        email:
+          type: string
+        name:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        homeAirport:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    FlightSearchInput:
+      type: object
+      required: [origin, destination, departureDate, tripType]
+      properties:
+        origin:
+          type: string
+          description: IATA airport code
+        destination:
+          type: string
+          description: IATA airport code
+        departureDate:
+          type: string
+          description: Date in YYYY-MM-DD format
+        returnDate:
+          type: ["string", "null"]
+          description: Return date for round trips
+        adults:
+          type: integer
+          default: 1
+        children:
+          type: integer
+          default: 0
+        cabinClass:
+          type: string
+          enum: [economy, premium_economy, business, first]
+          default: economy
+        tripType:
+          type: string
+          enum: [one_way, round_trip]
+        flexibleDates:
+          type: boolean
+          default: false
+
+    Flight:
+      type: object
+      required: [id, airline, airlineCode, flightNumber, origin, destination, departureTime, arrivalTime, duration, price, currency, stops, cabinClass]
+      properties:
+        id:
+          type: string
+        airline:
+          type: string
+        airlineCode:
+          type: string
+        flightNumber:
+          type: string
+        origin:
+          type: string
+        destination:
+          type: string
+        departureTime:
+          type: string
+        arrivalTime:
+          type: string
+        duration:
+          type: integer
+          description: Duration in minutes
+        price:
+          type: number
+        currency:
+          type: string
+        stops:
+          type: integer
+        cabinClass:
+          type: string
+        baggageIncluded:
+          type: boolean
+        source:
+          type: string
+          description: Data provider (amadeus, kiwi)
+        deepLink:
+          type: ["string", "null"]
+
+    FlightSearchResult:
+      type: object
+      required: [flights, searchId, totalFound]
+      properties:
+        flights:
+          type: array
+          items:
+            $ref: "#/components/schemas/Flight"
+        searchId:
+          type: string
+        totalFound:
+          type: integer
+        cheapestPrice:
+          type: ["number", "null"]
+        currency:
+          type: string
+
+    FlightCompareInput:
+      type: object
+      required: [flightIds, searchId]
+      properties:
+        flightIds:
+          type: array
+          items:
+            type: string
+        searchId:
+          type: string
+
+    AiScore:
+      type: object
+      required: [comfort, safety, value, overall]
+      properties:
+        comfort:
+          type: number
+          description: Score 0-10
+        safety:
+          type: number
+          description: Score 0-10
+        value:
+          type: number
+          description: Score 0-10
+        overall:
+          type: number
+          description: Score 0-10
+        delayRisk:
+          type: string
+          enum: [low, medium, high]
+        baggageWarning:
+          type: ["string", "null"]
+        hiddenFeeWarning:
+          type: ["string", "null"]
+        explanation:
+          type: string
+
+    FlightWithScore:
+      type: object
+      required: [flight, scores]
+      properties:
+        flight:
+          $ref: "#/components/schemas/Flight"
+        scores:
+          $ref: "#/components/schemas/AiScore"
+
+    FlightCompareResult:
+      type: object
+      required: [flights, bestValueIndex, recommendation]
+      properties:
+        flights:
+          type: array
+          items:
+            $ref: "#/components/schemas/FlightWithScore"
+        bestValueIndex:
+          type: integer
+        recommendation:
+          type: string
+
+    Deal:
+      type: object
+      required: [id, origin, destination, price, currency, airline, departureDate, dealType, discount, title, description]
+      properties:
+        id:
+          type: integer
+        origin:
+          type: string
+        destination:
+          type: string
+        originCity:
+          type: ["string", "null"]
+        destinationCity:
+          type: ["string", "null"]
+        price:
+          type: number
+        currency:
+          type: string
+        airline:
+          type: string
+        airlineCode:
+          type: string
+        departureDate:
+          type: string
+        returnDate:
+          type: ["string", "null"]
+        dealType:
+          type: string
+          enum: [cheapest, trending, error_fare]
+        discount:
+          type: number
+          description: Percentage discount vs. average price
+        title:
+          type: string
+        description:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        expiresAt:
+          type: ["string", "null"]
+
+    DealsFeedResult:
+      type: object
+      required: [deals, total, page, hasMore]
+      properties:
+        deals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Deal"
+        total:
+          type: integer
+        page:
+          type: integer
+        hasMore:
+          type: boolean
+
+    FlightAlertInput:
+      type: object
+      required: [origin, destination, targetPrice, currency]
+      properties:
+        origin:
+          type: string
+        destination:
+          type: string
+        targetPrice:
+          type: number
+        currency:
+          type: string
+        departureDate:
+          type: ["string", "null"]
+        flexibleDates:
+          type: boolean
+          default: false
+
+    FlightAlert:
+      type: object
+      required: [id, origin, destination, targetPrice, currency, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        origin:
+          type: string
+        destination:
+          type: string
+        targetPrice:
+          type: number
+        currency:
+          type: string
+        currentPrice:
+          type: ["number", "null"]
+        departureDate:
+          type: ["string", "null"]
+        flexibleDates:
+          type: boolean
+        isActive:
+          type: boolean
+        lastTriggeredAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AirlineSummary:
+      type: object
+      required: [code, name, overallScore]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        overallScore:
+          type: number
+        comfortScore:
+          type: number
+        safetyScore:
+          type: number
+        valueScore:
+          type: number
+
+    AirlineDetail:
+      type: object
+      required: [code, name, overallScore, aiSummary]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type: ["string", "null"]
+        overallScore:
+          type: number
+        comfortScore:
+          type: number
+        safetyScore:
+          type: number
+        valueScore:
+          type: number
+        reliabilityScore:
+          type: number
+        aiSummary:
+          type: string
+        seatComfortSummary:
+          type: string
+        cancellationReputation:
+          type: string
+        baggagePolicy:
+          type: string
+        longHaulVerdict:
+          type: string
+        updatedAt:
+          type: string
+
+    AiAnalysisInput:
+      type: object
+      required: [flights]
+      properties:
+        flights:
+          type: array
+          items:
+            $ref: "#/components/schemas/Flight"
+
+    AiAnalysisResult:
+      type: object
+      required: [analyses]
+      properties:
+        analyses:
+          type: array
+          items:
+            type: object
+            required: [flightId, scores]
+            properties:
+              flightId:
+                type: string
+              scores:
+                $ref: "#/components/schemas/AiScore"
+
+    AiRecommendationInput:
+      type: object
+      required: [flights, userPreferences]
+      properties:
+        flights:
+          type: array
+          items:
+            $ref: "#/components/schemas/Flight"
+        userPreferences:
+          type: object
+          properties:
+            prioritizeCheapest:
+              type: boolean
+            prioritizeComfort:
+              type: boolean
+            avoidLongLayovers:
+              type: boolean
+            preferDirectFlights:
+              type: boolean
+
+    AiRecommendation:
+      type: object
+      required: [recommendedFlightId, reason, summary, tips]
+      properties:
+        recommendedFlightId:
+          type: string
+        reason:
+          type: string
+        summary:
+          type: string
+        tips:
+          type: array
+          items:
+            type: string
+        upgradeWorthIt:
+          type: ["boolean", "null"]
+        upgradeExplanation:
+          type: ["string", "null"]
+
+    RecentSearch:
+      type: object
+      required: [id, origin, destination, departureDate, createdAt]
+      properties:
+        id:
+          type: integer
+        origin:
+          type: string
+        destination:
+          type: string
+        departureDate:
+          type: string
+        returnDate:
+          type: ["string", "null"]
+        tripType:
+          type: string
+        adults:
+          type: integer
+        createdAt:
+          type: string
